@@ -14,7 +14,12 @@ import {
 import fs from 'fs'
 import z from 'zod'
 
-import { LocationSchema, existsIn } from '@lifeforge/server-utils'
+import type { FileStorage, StagedFile } from '@lifeforge/file-storage'
+import {
+  type ConvertPDFToImageFunc,
+  LocationSchema,
+  existsIn
+} from '@lifeforge/server-utils'
 
 import forge from '../forge'
 import {
@@ -74,6 +79,38 @@ function mapIncomeExpenses(data: z.infer<typeof MutateTransactionInputSchema>) {
       lat: data.location?.location.latitude ?? 0
     }
   }
+}
+
+async function saveReceipt(
+  rawReceipt: StagedFile,
+  convertPDFToImage: ConvertPDFToImageFunc,
+  storage: FileStorage
+): Promise<string> {
+  if (rawReceipt.originalName.endsWith('.pdf')) {
+    try {
+      const image = await convertPDFToImage(rawReceipt.path)
+
+      if (!image) {
+        return ''
+      }
+
+      const ref = await storage.save({
+        file: {
+          buffer: Buffer.from(await image.arrayBuffer()),
+          originalName: image.name,
+          mimeType: image.type
+        }
+      })
+
+      return ref?.key ?? ''
+    } finally {
+      await fs.promises.unlink(rawReceipt.path).catch(() => {})
+    }
+  }
+
+  const ref = await storage.save({ file: rawReceipt })
+
+  return ref?.key ?? ''
 }
 
 export const list = forge
@@ -360,29 +397,10 @@ export const create = forge
       },
       response
     }) => {
-      let receiptKey = ''
-
-      if (rawReceipt && typeof rawReceipt !== 'string') {
-        if (rawReceipt.originalName.endsWith('.pdf')) {
-          const image = await convertPDFToImage(rawReceipt.path)
-
-          if (image) {
-            const ref = await storage.save({
-              file: {
-                buffer: Buffer.from(await image.arrayBuffer()),
-                originalName: image.name,
-                mimeType: image.type
-              }
-            })
-
-            receiptKey = ref?.key ?? ''
-          }
-        } else {
-          const ref = await storage.save({ file: rawReceipt })
-
-          receiptKey = ref?.key ?? ''
-        }
-      }
+      const receiptKey =
+        rawReceipt && typeof rawReceipt !== 'string'
+          ? await saveReceipt(rawReceipt, convertPDFToImage, storage)
+          : ''
 
       const [baseTransaction] = await db
         .insert(walletTransactions)
@@ -451,24 +469,8 @@ export const update = forge
       if (rawReceipt === 'removed') {
         receiptUpdate = { receipt: '' }
       } else if (rawReceipt && typeof rawReceipt !== 'string') {
-        if (rawReceipt.originalName.endsWith('.pdf')) {
-          const image = await convertPDFToImage(rawReceipt.path)
-
-          if (image) {
-            const ref = await storage.save({
-              file: {
-                buffer: Buffer.from(await image.arrayBuffer()),
-                originalName: image.name,
-                mimeType: image.type
-              }
-            })
-
-            receiptUpdate = { receipt: ref?.key ?? '' }
-          }
-        } else {
-          const ref = await storage.save({ file: rawReceipt })
-
-          receiptUpdate = { receipt: ref?.key ?? '' }
+        receiptUpdate = {
+          receipt: await saveReceipt(rawReceipt, convertPDFToImage, storage)
         }
       }
 
@@ -600,15 +602,19 @@ export const scanReceipt = forge
       logging.info(`Scanning receipt "${file.originalName}" (${file.mimeType})`)
 
       if (file.originalName.endsWith('.pdf')) {
-        const image = await convertPDFToImage(file.path)
+        try {
+          const image = await convertPDFToImage(file.path)
 
-        if (!image) {
-          return response.badRequest('Failed to convert PDF to image')
+          if (!image) {
+            return response.badRequest('Failed to convert PDF to image')
+          }
+
+          const buffer = await image.arrayBuffer()
+
+          fs.writeFileSync('medium/receipt.png', Buffer.from(buffer))
+        } finally {
+          await fs.promises.unlink(file.path).catch(() => {})
         }
-
-        const buffer = await image.arrayBuffer()
-
-        fs.writeFileSync('medium/receipt.png', Buffer.from(buffer))
       } else {
         fs.renameSync(file.path, 'medium/receipt.png')
       }
