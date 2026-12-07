@@ -1,7 +1,8 @@
-import { type RelationsBuilder } from 'drizzle-orm'
+import { type RelationsBuilder, sql } from 'drizzle-orm'
 import {
   boolean,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -26,37 +27,73 @@ export const walletTransactionTypeEnum = pgEnum('wallet_transaction_type', [
   'income_expenses'
 ])
 
-export const walletAssets = pgTable('assets', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull().default(''),
-  icon: text('icon').notNull().default(''),
-  starting_balance: doublePrecision('starting_balance').notNull().default(0),
-  is_liability: boolean('is_liability').notNull().default(false),
-  is_inactive: boolean('is_inactive').notNull().default(false),
-  credit_limit: doublePrecision('credit_limit').notNull().default(0)
-})
+export const walletAssets = pgTable(
+  'assets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull().default(''),
+    icon: text('icon').notNull().default(''),
+    starting_balance: doublePrecision('starting_balance').notNull().default(0),
+    is_liability: boolean('is_liability').notNull().default(false),
+    is_inactive: boolean('is_inactive').notNull().default(false),
+    credit_limit: doublePrecision('credit_limit').notNull().default(0)
+  },
+  table => [
+    index('wallet_assets_name_trgm_idx').using(
+      'gin',
+      sql`${table.name} gin_trgm_ops`
+    )
+  ]
+)
 
-export const walletLedgers = pgTable('ledgers', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull().default(''),
-  icon: text('icon').notNull().default(''),
-  color: text('color').notNull().default('')
-})
+export const walletLedgers = pgTable(
+  'ledgers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull().default(''),
+    icon: text('icon').notNull().default(''),
+    color: text('color').notNull().default('')
+  },
+  table => [
+    index('wallet_ledgers_name_trgm_idx').using(
+      'gin',
+      sql`${table.name} gin_trgm_ops`
+    )
+  ]
+)
 
-export const walletCategories = pgTable('categories', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull().default(''),
-  icon: text('icon').notNull().default(''),
-  color: text('color').notNull().default(''),
-  type: walletIncomeExpenseTypeEnum('type').notNull().default('expenses')
-})
+export const walletCategories = pgTable(
+  'categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull().default(''),
+    icon: text('icon').notNull().default(''),
+    color: text('color').notNull().default(''),
+    type: walletIncomeExpenseTypeEnum('type').notNull().default('expenses')
+  },
+  table => [
+    index('wallet_categories_name_trgm_idx').using(
+      'gin',
+      sql`${table.name} gin_trgm_ops`
+    )
+  ]
+)
 
-export const walletPlatforms = pgTable('platforms', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull().default(''),
-  icon: text('icon').notNull().default(''),
-  color: text('color').notNull().default('')
-})
+export const walletPlatforms = pgTable(
+  'platforms',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull().default(''),
+    icon: text('icon').notNull().default(''),
+    color: text('color').notNull().default('')
+  },
+  table => [
+    index('wallet_platforms_name_trgm_idx').using(
+      'gin',
+      sql`${table.name} gin_trgm_ops`
+    )
+  ]
+)
 
 export const walletTransactions = pgTable('transactions', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -89,7 +126,17 @@ export const walletTransactionsIncomeExpenses = pgTable(
     ledgers: jsonb('ledgers').$type<string[]>().notNull().default([]),
     location_name: text('location_name').notNull().default(''),
     location_coords: jsonb('location_coords').$type<LocationCoords | null>()
-  }
+  },
+  table => [
+    index('wallet_income_expenses_particulars_trgm_idx').using(
+      'gin',
+      sql`${table.particulars} gin_trgm_ops`
+    ),
+    index('wallet_income_expenses_location_name_trgm_idx').using(
+      'gin',
+      sql`${table.location_name} gin_trgm_ops`
+    )
+  ]
 )
 
 export const walletTransactionsTransfer = pgTable('transactions_transfer', {

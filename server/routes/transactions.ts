@@ -4,6 +4,7 @@ import {
   countDistinct,
   desc,
   eq,
+  exists,
   gte,
   ilike,
   inArray,
@@ -113,6 +114,134 @@ async function saveReceipt(
   return ref?.key ?? ''
 }
 
+type WalletDb = Parameters<typeof enrichedTransactionQuery>[0]
+
+type SearchColumn = Parameters<typeof ilike>[0]
+
+const FUZZY_MATCH_THRESHOLD = 0.7
+
+function textMatches(
+  column: SearchColumn,
+  query: string,
+  pattern: string,
+  fuzzy: boolean
+) {
+  return fuzzy
+    ? or(
+        ilike(column, pattern),
+        sql`word_similarity(${query}, ${column}) > ${FUZZY_MATCH_THRESHOLD}`
+      )
+    : ilike(column, pattern)
+}
+
+function buildTransactionSearch(db: WalletDb, rawQuery: string) {
+  const query = rawQuery.trim()
+
+  const escapedQuery = query.replace(/[\\%_]/g, '\\$&')
+  const pattern = `%${escapedQuery}%`
+  const fuzzy = query.length >= 3
+
+  const conditions = [
+    textMatches(
+      walletTransactionsIncomeExpenses.particulars,
+      query,
+      pattern,
+      fuzzy
+    ),
+    textMatches(
+      walletTransactionsIncomeExpenses.location_name,
+      query,
+      pattern,
+      fuzzy
+    ),
+    exists(
+      db
+        .select({ matched: sql`1` })
+        .from(walletCategories)
+        .where(
+          and(
+            eq(walletCategories.id, walletTransactionsIncomeExpenses.category),
+            textMatches(walletCategories.name, query, pattern, fuzzy)
+          )
+        )
+    ),
+    exists(
+      db
+        .select({ matched: sql`1` })
+        .from(walletPlatforms)
+        .where(
+          and(
+            eq(walletPlatforms.id, walletTransactionsIncomeExpenses.platform),
+            textMatches(walletPlatforms.name, query, pattern, fuzzy)
+          )
+        )
+    ),
+    exists(
+      db
+        .select({ matched: sql`1` })
+        .from(walletAssets)
+        .where(
+          and(
+            or(
+              eq(walletAssets.id, walletTransactionsIncomeExpenses.asset),
+              eq(walletAssets.id, walletTransactionsTransfer.from),
+              eq(walletAssets.id, walletTransactionsTransfer.to)
+            ),
+            textMatches(walletAssets.name, query, pattern, fuzzy)
+          )
+        )
+    ),
+    exists(
+      db
+        .select({ matched: sql`1` })
+        .from(walletLedgers)
+        .where(
+          and(
+            sql`${walletLedgers.id}::text IN (SELECT jsonb_array_elements_text(${walletTransactionsIncomeExpenses.ledgers}))`,
+            textMatches(walletLedgers.name, query, pattern, fuzzy)
+          )
+        )
+    )
+  ]
+
+  const lowerQuery = query.toLowerCase()
+
+  if (/^(income|expenses?|transfer)$/.test(lowerQuery)) {
+    conditions.push(
+      sql`${walletTransactions.type}::text ILIKE ${pattern}`,
+      sql`${walletTransactionsIncomeExpenses.type}::text ILIKE ${pattern}`
+    )
+  }
+
+  if (/^\d{4}(-\d{2})?(-\d{2})?$/.test(query)) {
+    conditions.push(
+      sql`to_char(${walletTransactions.date}, 'YYYY-MM-DD') ILIKE ${pattern}`
+    )
+  }
+
+  const amountText = query.replace(/^rm\s*/i, '').replace(/,/g, '')
+
+  if (/^\d+(\.\d+)?$/.test(amountText)) {
+    const amount = Number(amountText)
+
+    if (
+      Number.isFinite(amount) &&
+      !(amountText.length === 4 && amount >= 1900 && amount <= 2100)
+    ) {
+      conditions.push(
+        amountText.includes('.')
+          ? eq(walletTransactions.amount, amount)
+          : and(
+              gte(walletTransactions.amount, amount),
+              sql`${walletTransactions.amount} < ${amount + 1}`
+            )
+      )
+    }
+  }
+
+  return or(...conditions)
+}
+
 export const list = forge
   .query({
     description: 'Get paginated wallet transactions',
@@ -213,12 +342,11 @@ export const list = forge
       }
 
       if (q) {
-        conditions.push(
-          or(
-            ilike(walletTransactionsIncomeExpenses.particulars, `%${q}%`),
-            ilike(walletTransactionsIncomeExpenses.location_name, `%${q}%`)
-          )
-        )
+        const searchCondition = buildTransactionSearch(db, q)
+
+        if (searchCondition) {
+          conditions.push(searchCondition)
+        }
       }
 
       if (category) {
