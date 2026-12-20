@@ -2,7 +2,7 @@ import dayjs from 'dayjs'
 
 import type { InferOutput } from '@lifeforge/api'
 import { useModuleTranslation } from '@lifeforge/localization'
-import { Box, Flex, Stack, Text } from '@lifeforge/ui'
+import { SectionHeader, Stack } from '@lifeforge/ui'
 
 import { forgeAPI } from '@/manifest'
 
@@ -40,12 +40,7 @@ function TransactionGroup({
 
   return (
     <Stack gap="sm">
-      <Flex align="center" gap="sm">
-        <Box bg="primary" height="1.25rem" r="full" width="0.25rem" />
-        <Text color="muted" size="sm" tracking="wide" weight="semibold">
-          {getGroupLabel(group.date)}
-        </Text>
-      </Flex>
+      <SectionHeader title={getGroupLabel(group.date)} />
       <Stack gap="sm">
         {group.items.map(transaction => (
           <TransactionItem
