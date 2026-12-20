@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { APIProvider, AdvancedMarker, Map } from '@vis.gl/react-google-maps'
 
-import { EmptyStateScreen, WithQuery } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { EmptyStateScreen, MetadataRow, WithQuery } from '@lifeforge/ui'
 
 import { forgeAPI } from '@/manifest'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function LocationSection() {
   const transaction = useTransactionDetails()
+  const { t } = useModuleTranslation()
 
   const googleMapAPIKey = useQuery(
     forgeAPI.getAPIKeys({ keyId: 'gcloud' }).queryOptions({ retry: false })
@@ -18,7 +19,7 @@ function LocationSection() {
   if (transaction.type === 'transfer' || !transaction.location_name) return null
 
   return (
-    <DetailItem vertical icon="tabler:map-pin" label="location">
+    <MetadataRow vertical icon="tabler:map-pin" label={t('inputs.location')}>
       <WithQuery query={googleMapAPIKey} showRetryButton={false}>
         {key =>
           key ? (
@@ -53,7 +54,7 @@ function LocationSection() {
           )
         }
       </WithQuery>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

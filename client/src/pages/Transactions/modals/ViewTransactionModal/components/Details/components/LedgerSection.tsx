@@ -1,13 +1,14 @@
-import { Flex, TagChip } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { Flex, MetadataRow, TagChip } from '@lifeforge/ui'
 
 import { useWalletData } from '@/hooks/useWalletData'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function LedgerSection() {
   const transaction = useTransactionDetails()
   const { ledgersQuery } = useWalletData()
+  const { t } = useModuleTranslation()
 
   if (transaction.type === 'transfer') return null
 
@@ -18,7 +19,7 @@ function LedgerSection() {
   if (!ledger || ledger.length === 0) return null
 
   return (
-    <DetailItem icon="tabler:book" label="ledger">
+    <MetadataRow icon="tabler:book" label={t('inputs.ledger')}>
       <Flex gap="sm" justify={{ sm: 'end' }} wrap="wrap">
         {ledger.map(ledgerItem => (
           <TagChip
@@ -29,7 +30,7 @@ function LedgerSection() {
           />
         ))}
       </Flex>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

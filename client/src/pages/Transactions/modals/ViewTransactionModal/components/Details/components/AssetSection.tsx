@@ -1,13 +1,14 @@
-import { Box, Flex, Icon, Text } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { Box, Flex, Icon, MetadataRow, Text } from '@lifeforge/ui'
 
 import { useWalletData } from '@/hooks/useWalletData'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function AssetSection() {
   const transaction = useTransactionDetails()
   const { assetsQuery } = useWalletData()
+  const { t } = useModuleTranslation()
 
   if (transaction.type === 'transfer') {
     const fromAsset = assetsQuery.data?.find(a => a.id === transaction.from)
@@ -15,7 +16,7 @@ function AssetSection() {
     const toAsset = assetsQuery.data?.find(a => a.id === transaction.to)
 
     return (
-      <DetailItem icon="tabler:exchange" label="asset">
+      <MetadataRow icon="tabler:exchange" label={t('inputs.asset')}>
         <Flex align="center" gap="xs" minWidth="0">
           <Flex align="center" gap="xs">
             <Icon icon={fromAsset!.icon} size="1.5rem" />
@@ -31,21 +32,21 @@ function AssetSection() {
             </Box>
           </Flex>
         </Flex>
-      </DetailItem>
+      </MetadataRow>
     )
   }
 
   const asset = assetsQuery.data?.find(a => a.id === transaction.asset)
 
   return (
-    <DetailItem icon="tabler:wallet" label="asset">
+    <MetadataRow icon="tabler:wallet" label={t('inputs.asset')}>
       <Flex align="center" gap="xs">
         <Icon icon={asset!.icon} size="1.5rem" />
         <Box asChild maxWidth="24rem">
           <Text truncate>{asset!.name}</Text>
         </Box>
       </Flex>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

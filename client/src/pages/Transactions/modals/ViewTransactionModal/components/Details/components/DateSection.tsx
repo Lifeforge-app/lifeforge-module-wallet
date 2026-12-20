@@ -1,19 +1,20 @@
 import dayjs from 'dayjs'
 
-import { Text } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { MetadataRow, Text } from '@lifeforge/ui'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function DateSection() {
   const transaction = useTransactionDetails()
+  const { t } = useModuleTranslation()
 
   return (
-    <DetailItem icon="tabler:calendar" label="date">
+    <MetadataRow icon="tabler:calendar" label={t('inputs.date')}>
       <Text align={{ sm: 'right' }}>
         {dayjs(transaction.date).format('ddd, D MMM YYYY')}
       </Text>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

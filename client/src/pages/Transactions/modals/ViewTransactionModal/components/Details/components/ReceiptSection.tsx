@@ -1,18 +1,24 @@
-import { Button, ViewImageModal, useModalStore } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import {
+  Button,
+  MetadataRow,
+  ViewImageModal,
+  useModalStore
+} from '@lifeforge/ui'
 
 import { forgeAPI } from '@/manifest'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function ReceiptSection() {
   const transaction = useTransactionDetails()
   const { open } = useModalStore()
+  const { t } = useModuleTranslation()
 
   if (!transaction.receipt) return null
 
   return (
-    <DetailItem vertical icon="tabler:receipt" label="receipt">
+    <MetadataRow vertical icon="tabler:receipt" label={t('inputs.receipt')}>
       <Button
         icon="tabler:eye"
         variant="secondary"
@@ -27,7 +33,7 @@ function ReceiptSection() {
       >
         View Receipt
       </Button>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

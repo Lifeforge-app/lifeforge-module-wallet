@@ -1,4 +1,4 @@
-import { Stack } from '@lifeforge/ui'
+import { MetadataSection } from '@lifeforge/ui'
 
 import type { WalletTransaction } from '@/pages/Transactions'
 
@@ -15,7 +15,7 @@ import TransactionTypeSection from './components/TransactionTypeSection'
 function Details({ transaction }: { transaction: WalletTransaction }) {
   return (
     <TransactionDetailsProvider transaction={transaction}>
-      <Stack mt="lg">
+      <MetadataSection mt="lg">
         <TransactionTypeSection />
         <DateSection />
         <CategorySection />
@@ -24,7 +24,7 @@ function Details({ transaction }: { transaction: WalletTransaction }) {
         <LedgerSection />
         <ReceiptSection />
         <LocationSection />
-      </Stack>
+      </MetadataSection>
     </TransactionDetailsProvider>
   )
 }

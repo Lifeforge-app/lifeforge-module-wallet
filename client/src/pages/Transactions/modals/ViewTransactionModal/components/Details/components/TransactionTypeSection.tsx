@@ -1,13 +1,14 @@
-import { Flex, Icon, Text } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { Flex, Icon, MetadataRow, Text } from '@lifeforge/ui'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function TransactionTypeSection() {
   const transaction = useTransactionDetails()
+  const { t } = useModuleTranslation()
 
   return (
-    <DetailItem icon="tabler:exchange" label="transactionType">
+    <MetadataRow icon="tabler:exchange" label={t('inputs.transactionType')}>
       <Flex align="center" gap="xs">
         <Icon
           color={
@@ -29,7 +30,7 @@ function TransactionTypeSection() {
           {transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
         </Text>
       </Flex>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

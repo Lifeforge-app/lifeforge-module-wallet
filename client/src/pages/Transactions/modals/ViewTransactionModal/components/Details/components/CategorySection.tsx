@@ -1,13 +1,14 @@
-import { Flex, Icon, Text } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { Flex, Icon, MetadataRow, Text } from '@lifeforge/ui'
 
 import { useWalletData } from '@/hooks/useWalletData'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function CategorySection() {
   const transaction = useTransactionDetails()
   const { categoriesQuery } = useWalletData()
+  const { t } = useModuleTranslation()
 
   if (transaction.type === 'transfer') return null
 
@@ -18,7 +19,7 @@ function CategorySection() {
   if (!category) return null
 
   return (
-    <DetailItem icon="tabler:category" label="category">
+    <MetadataRow icon="tabler:category" label={t('inputs.category')}>
       <Flex align="center" gap="xs">
         <Icon
           icon={category.icon}
@@ -27,7 +28,7 @@ function CategorySection() {
         />
         <Text>{category.name}</Text>
       </Flex>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 

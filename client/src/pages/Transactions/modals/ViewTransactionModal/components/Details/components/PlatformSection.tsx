@@ -1,24 +1,23 @@
-import { Flex, Icon, Text } from '@lifeforge/ui'
+import { useModuleTranslation } from '@lifeforge/localization'
+import { Flex, Icon, MetadataRow, Text } from '@lifeforge/ui'
 
 import { useWalletData } from '@/hooks/useWalletData'
 
 import { useTransactionDetails } from '../TransactionDetailsContext'
-import DetailItem from './DetailItem'
 
 function PlatformSection() {
   const transaction = useTransactionDetails()
   const { platformsQuery } = useWalletData()
+  const { t } = useModuleTranslation()
 
   if (transaction.type === 'transfer') return null
 
-  const platform = platformsQuery.data?.find(
-    p => p.id === transaction.platform
-  )
+  const platform = platformsQuery.data?.find(p => p.id === transaction.platform)
 
   if (!platform) return null
 
   return (
-    <DetailItem icon="tabler:building-store" label="platform">
+    <MetadataRow icon="tabler:building-store" label={t('inputs.platform')}>
       <Flex align="center" gap="xs">
         <Icon
           icon={platform.icon}
@@ -27,7 +26,7 @@ function PlatformSection() {
         />
         <Text>{platform.name}</Text>
       </Flex>
-    </DetailItem>
+    </MetadataRow>
   )
 }
 
